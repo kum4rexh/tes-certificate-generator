@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TES Certificate Maker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #162033;
+      --input: #0b1220;
+      --border: #26354f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #c59b38;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1220px; margin: 0 auto; display: grid; gap: 18px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .repo-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 5px; }
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      min-height: 170px;
+      resize: vertical;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn {
+      padding: 9px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button.primary { background: var(--accent); color: #090d16; border-color: var(--accent); }
+    button.gold { background: var(--gold); color: #090d16; border-color: var(--gold); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .stats {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .stats strong { color: var(--green); }
+    .preview-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #faf8f4;
+      display: block;
+    }
+    .file-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    input[type="file"] { font-size: 12px; color: var(--muted); max-width: 100%; }
+    .status { font-size: 12px; color: var(--accent); min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>TES Certificate Maker</h1>
+        <p class="sub">Edit the existing registrations list, add your own names or CSV, preview live, and download PNGs or a combined PDF.</p>
+      </div>
+      <a class="repo-link" href="https://github.com/kum4rexh/tes-certificate-generator">GitHub Repo</a>
+    </header>
+
+    <div class="layout">
+      <div class="card">
+        <div>
+          <label for="quick-name">Quick Single Certificate (type any name to preview)</label>
+          <div class="row">
+            <input id="quick-name" type="text" placeholder="e.g. Kumaresh or a very long name" />
+            <button id="add-name-btn" type="button">Add to CSV</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <label for="csv-box" style="margin:0;">Registrations CSV (edit existing or paste yours)</label>
+            <button id="reset-csv-btn" type="button" style="padding:4px 8px;font-size:11px;">Reset Default</button>
+          </div>
+          <textarea id="csv-box" spellcheck="false"></textarea>
+        </div>
+
+        <div class="file-row">
+          <label style="margin:0;">Upload .csv:</label>
+          <input id="csv-upload" type="file" accept=".csv,text/csv" />
+        </div>
+
+        <div class="file-row">
+          <label style="margin:0;">Blank template (optional):</label>
+          <input id="tpl-upload" type="file" accept="image/png,image/jpeg" />
+          <button id="reset-tpl-btn" type="button" style="padding:4px 8px;font-size:11px;">Reset Template</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:-8px;">
+          Upload an empty template image without a name already printed on it.
+        </div>
+
+        <div class="stats" id="csv-stats">Loading registrations.csv...</div>
+
+        <div class="row">
+          <button id="dl-png-btn" class="primary" type="button">Download Current PNG</button>
+          <button id="dl-pdf-btn" class="gold" type="button">Download All as PDF</button>
+        </div>
+        <div class="status" id="status-msg"></div>
+      </div>
+
+      <div class="preview-wrap">
+        <div class="preview-bar">
+          <div class="row" style="align-items:center;">
+            <button id="prev-btn" type="button">← Prev</button>
+            <select id="person-select" style="width:auto;min-width:220px;"></select>
+            <button id="next-btn" type="button">Next →</button>
+          </div>
+          <span id="font-badge" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+
+        <canvas id="cert-canvas" width="2400" height="1700"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NAME_COLOR = "#0F172A";
+    const NAME_LINE_Y = 855;
+    const MAX_NAME_WIDTH = 1560;
+
+    const canvas = document.getElementById("cert-canvas");
+    const ctx = canvas.getContext("2d");
+    const csvBox = document.getElementById("csv-box");
+    const quickName = document.getElementById("quick-name");
+    const personSelect = document.getElementById("person-select");
+    const statsEl = document.getElementById("csv-stats");
+    const fontBadge = document.getElementById("font-badge");
+    const statusMsg = document.getElementById("status-msg");
+
+    let templateImg = new Image();
+    let defaultCsvText = "";
+    let validNames = [];
+    let currentIndex = 0;
+
+    function cleanText(s) {
+      return (s || "").trim().replace(/\s+/g, " ");
+    }
+
+    function parseCsvLine(line) {
+      const cells = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          cells.push(cur);
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      cells.push(cur);
+      return cells;
+    }
+
+    function parseRegistrations(text) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+      if (!lines.length) return { names: [], blanks: 0, dups: 0 };
+
+      const header = parseCsvLine(lines[0]).map((h) => cleanText(h).toLowerCase());
+      const nameIdx = Math.max(0, header.indexOf("name"));
+      const emailIdx = header.indexOf("email") !== -1 ? header.indexOf("email") : 1;
+
+      const seen = new Set();
+      const names = [];
+      let blanks = 0;
+      let dups = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) {
+          if (i < lines.length - 1) blanks++;
+          continue;
+        }
+        const cols = parseCsvLine(lines[i]);
+        const name = cleanText(cols[nameIdx]);
+        const email = cleanText(cols[emailIdx]).toLowerCase();
+
+        if (!name || !email) {
+          blanks++;
+          continue;
+        }
+        if (seen.has(email)) {
+          dups++;
+          continue;
+        }
+        seen.add(email);
+        names.push(name);
+      }
+      return { names, blanks, dups };
+    }
+
+    function splitInTwo(name) {
+      const words = name.split(" ");
+      if (words.length <= 1) return [name];
+      let best = 1;
+      let bestDiff = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const left = words.slice(0, i).join(" ");
+        const right = words.slice(i).join(" ");
+        const diff = Math.abs(left.length - right.length);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          best = i;
+        }
+      }
+      return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+    }
+
+    function renderCertificate(name) {
+      if (!templateImg.complete || !templateImg.naturalWidth) return 114;
+
+      canvas.width = templateImg.naturalWidth;
+      canvas.height = templateImg.naturalHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(templateImg, 0, 0);
+
+      const scaleX = canvas.width / 2400;
+      const scaleY = canvas.height / 1700;
+      const maxW = MAX_NAME_WIDTH * scaleX;
+      const lineY = NAME_LINE_Y * scaleY;
+      const cx = canvas.width / 2;
+
+      const fontFamily = "Georgia, 'Times New Roman', serif";
+      let chosenLines = null;
+      let chosenSize = 48;
+
+      for (let size = 114; size >= 48; size -= 2) {
+        ctx.font = `bold ${Math.round(size * scaleY)}px ${fontFamily}`;
+        if (ctx.measureText(name).width <= maxW) {
+          chosenLines = [name];
+          chosenSize = size;
+          break;
+        }
+      }
+
+      if (!chosenLines) {
+        chosenLines = splitInTwo(name);
+        chosenSize = 34;
+        for (let size = 74; size >= 34; size -= 2) {
+          ctx.font = `bold ${Math.round(size * scaleY)}px ${fontFamily}`;
+          const maxLineW = Math.max(...chosenLines.map((l) => ctx.measureText(l).width));
+          if (maxLineW <= maxW) {
+            chosenSize = size;
+            break;
+          }
+        }
+      }
+
+      const pxSize = Math.round(chosenSize * scaleY);
+      ctx.font = `bold ${pxSize}px ${fontFamily}`;
+      ctx.fillStyle = NAME_COLOR;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+
+      if (chosenLines.length === 1) {
+        ctx.fillText(chosenLines[0], cx, lineY - 34 * scaleY);
+      } else {
+        const lineGap = pxSize * 1.18;
+        ctx.fillText(chosenLines[0], cx, lineY - 30 * scaleY - lineGap);
+        ctx.fillText(chosenLines[1], cx, lineY - 30 * scaleY);
+      }
+      return chosenSize;
+    }
+
+    function refreshList() {
+      const parsed = parseRegistrations(csvBox.value);
+      validNames = parsed.names;
+      statsEl.innerHTML = `<strong>${validNames.length}</strong> valid participants · ${parsed.blanks} blank rows skipped · ${parsed.dups} duplicate emails skipped`;
+
+      personSelect.innerHTML = "";
+      validNames.forEach((name, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `${String(idx + 1).padStart(2, "0")}. ${name}`;
+        personSelect.appendChild(opt);
+      });
+
+      if (currentIndex >= validNames.length) currentIndex = Math.max(0, validNames.length - 1);
+      personSelect.value = currentIndex;
+      drawActive();
+    }
+
+    function drawActive() {
+      const custom = cleanText(quickName.value);
+      const name = custom || validNames[currentIndex] || "Sample Name";
+      const size = renderCertificate(name);
+      fontBadge.textContent = `${name} (${size}pt)`;
+    }
+
+    function slugify(name) {
+      return name.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "certificate";
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const bin = atob(dataUrl.split(",")[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    // Minimal pure-JS JPEG-to-PDF builder so multi-page PDF download works with no external libraries
+    function buildPdfFromJpegs(pages) {
+      const enc = new TextEncoder();
+      const chunks = [];
+      const offsets = [];
+      let len = 0;
+
+      function pushStr(str) {
+        const b = enc.encode(str);
+        chunks.push(b);
+        len += b.length;
+      }
+      function pushBytes(bytes) {
+        chunks.push(bytes);
+        len += bytes.length;
+      }
+
+      pushStr("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
+      const pageObjNums = [];
+      let objId = 3;
+
+      for (const p of pages) {
+        const imgObj = objId++;
+        const contentObj = objId++;
+        const pageObj = objId++;
+        pageObjNums.push(pageObj);
+
+        offsets[imgObj] = len;
+        pushStr(`${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);
+        pushBytes(p.bytes);
+        pushStr("\nendstream\nendobj\n");
+
+        const streamStr = `q ${p.ptW} 0 0 ${p.ptH} 0 0 cm /Im0 Do Q\n`;
+        offsets[contentObj] = len;
+        pushStr(`${contentObj} 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}endstream\nendobj\n`);
+
+        offsets[pageObj] = len;
+        pushStr(`${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${p.ptW} ${p.ptH}] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`);
+      }
+
+      offsets[1] = len;
+      pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+      offsets[2] = len;
+      pushStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pageObjNums.length} >>\nendobj\n`);
+
+      const xrefPos = len;
+      pushStr(`xref\n0 ${objId}\n0000000000 65535 f \n`);
+      for (let i = 1; i < objId; i++) {
+        pushStr(String(offsets[i]).padStart(10, "0") + " 00000 n \n");
+      }
+      pushStr(`trailer\n<< /Size ${objId} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+      return new Blob(chunks, { type: "application/pdf" });
+    }
+
+    document.getElementById("dl-png-btn").addEventListener("click", () => {
+      drawActive();
+      const custom = cleanText(quickName.value);
+      const name = custom || validNames[currentIndex] || "certificate";
+      const a = document.createElement("a");
+      a.download = `${slugify(name)}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    document.getElementById("dl-pdf-btn").addEventListener("click", async () => {
+      const list = validNames.length ? validNames : [cleanText(quickName.value) || "Sample Name"];
+      const btn = document.getElementById("dl-pdf-btn");
+      btn.disabled = true;
+      statusMsg.textContent = `Building ${list.length}-page PDF...`;
+
+      await new Promise((r) => setTimeout(r, 20));
+      const pages = [];
+      for (let i = 0; i < list.length; i++) {
+        renderCertificate(list[i]);
+        const jpegUrl = canvas.toDataURL("image/jpeg", 0.9);
+        pages.push({
+          w: canvas.width,
+          h: canvas.height,
+          ptW: (canvas.width * 0.35).toFixed(2),
+          ptH: (canvas.height * 0.35).toFixed(2),
+          bytes: dataUrlToBytes(jpegUrl),
+        });
+      }
+
+      const blob = buildPdfFromJpegs(pages);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "TES_Certificates.pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+      drawActive();
+      btn.disabled = false;
+      statusMsg.textContent = `Downloaded TES_Certificates.pdf (${pages.length} pages).`;
+    });
+
+    quickName.addEventListener("input", drawActive);
+
+    document.getElementById("add-name-btn").addEventListener("click", () => {
+      const name = cleanText(quickName.value);
+      if (!name) return;
+      const slug = slugify(name).toLowerCase();
+      csvBox.value = csvBox.value.trimEnd() + `\n${name},${slug}@example.test,1,CSE`;
+      quickName.value = "";
+      refreshList();
+      currentIndex = Math.max(0, validNames.length - 1);
+      personSelect.value = currentIndex;
+      drawActive();
+    });
+
+    personSelect.addEventListener("change", () => {
+      quickName.value = "";
+      currentIndex = Number(personSelect.value);
+      drawActive();
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      if (!validNames.length) return;
+      quickName.value = "";
+      currentIndex = (currentIndex - 1 + validNames.length) % validNames.length;
+      personSelect.value = currentIndex;
+      drawActive();
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      if (!validNames.length) return;
+      quickName.value = "";
+      currentIndex = (currentIndex + 1) % validNames.length;
+      personSelect.value = currentIndex;
+      drawActive();
+    });
+
+    csvBox.addEventListener("input", refreshList);
+
+    document.getElementById("reset-csv-btn").addEventListener("click", () => {
+      csvBox.value = defaultCsvText;
+      quickName.value = "";
+      currentIndex = 0;
+      refreshList();
+    });
+
+    document.getElementById("csv-upload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        csvBox.value = txt;
+        currentIndex = 0;
+        refreshList();
+      });
+    });
+
+    document.getElementById("tpl-upload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      templateImg = new Image();
+      templateImg.onload = () => {
+        drawActive();
+        URL.revokeObjectURL(url);
+      };
+      templateImg.src = url;
+    });
+
+    document.getElementById("reset-tpl-btn").addEventListener("click", () => {
+      document.getElementById("tpl-upload").value = "";
+      templateImg = new Image();
+      templateImg.onload = drawActive;
+      templateImg.src = "./template/certificate_template.png";
+    });
+
+    async function init() {
+      templateImg.onload = drawActive;
+      templateImg.src = "./template/certificate_template.png";
+
+      const res = await fetch("./registrations.csv");
+      defaultCsvText = await res.text();
+      csvBox.value = defaultCsvText;
+      refreshList();
+    }
+
+    init();
+  </script>
+</body>
+</html>
